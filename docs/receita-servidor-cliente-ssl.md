@@ -4,7 +4,7 @@
 
 2. **Gerar um Certificado de Servidor e Assiná-lo com a CA**
 
-3. **Criar um Servidor HTTPS em Python 3.13**
+3. **Criar um Servidor HTTPS em Python 3.11+**
 
 4. **Testar a Conexão com o Servidor**
 
@@ -78,8 +78,8 @@ subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
     instalar a `ca.crt` no sistema (veja o Passo 4).
 - A seção **`v3_server`** define as extensões do certificado do servidor.
 - O **`subjectAltName`** (SAN) lista os nomes de host e IPs para os quais o
-  certificado é válido. Clientes modernos (OpenSSL 3+, Python 3.13+,
-  navegadores) ignoram o **Common Name (CN)** e validam o host apenas pelo
+  certificado é válido. Clientes modernos (navegadores e Python compilado com
+  OpenSSL 4+) ignoram o **Common Name (CN)** e validam o host apenas pelo
   SAN. Sem ele, a conexão falha com o erro
   `Hostname mismatch, certificate is not valid for 'localhost'`.
 - O **`keyUsage`** do servidor contém apenas `digitalSignature`, que é tudo
@@ -190,7 +190,7 @@ assine com a CA.
 
 ---
 
-## Passo 3: Criar um Servidor HTTPS em Python 3.13
+## Passo 3: Criar um Servidor HTTPS em Python 3.11+
 
 Agora que temos os certificados, podemos criar um **servidor HTTPS**.
 
@@ -309,7 +309,7 @@ conn.close()
 2. **Geramos um certificado de servidor assinado pela CA**
 (`server.key`, `server.crt`).
 
-3. **Criamos um servidor HTTPS em Python 3.13**.
+3. **Criamos um servidor HTTPS em Python 3.11+**.
 
 4. **Testamos a conexão usando navegador, `curl` e `requests`**.
 
