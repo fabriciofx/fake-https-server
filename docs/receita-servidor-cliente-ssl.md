@@ -93,7 +93,7 @@ openssl req -new -x509 -key ca.key -sha256 -days 3650 -out ca.crt \
 - Esse comando gera um certificado autoassinado para a CA (**`ca.crt`**)
   válido por **10 anos (3650 dias)**.
 
-### 1.3 Verificar se a extensão `keyUsage` está presente
+### 1.4 Verificar se a extensão `keyUsage` está presente
 
 ```bash
 openssl x509 -in ca.crt -text -noout | grep -A1 "Key Usage"
