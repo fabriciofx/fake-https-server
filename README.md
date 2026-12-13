@@ -7,7 +7,8 @@ use with tests. Useful to tests web scrapers and https or https clients.
 
 ## How create auto assigned certificates
 
-Follow `docs/receita-servidor-cliente-ssl.md` recipe.
+Follow the [SSL server and client recipe](docs/ssl-server-client-recipe.md)
+([Portuguese version](docs/receita-servidor-cliente-ssl.md)).
 
 ## How to use
 
