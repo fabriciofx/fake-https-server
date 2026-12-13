@@ -8,7 +8,7 @@ description = "Fake http and https servers"
 authors = [{ name = "Fabrício Barros Cabral", email = "fabriciofx@gmail.com" }]
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 keywords = ["fake", "mock", "http", "https", "server", "request"]
 dependencies = ["random-port>=0.0.12"]
 

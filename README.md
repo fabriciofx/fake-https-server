@@ -10,6 +10,10 @@ use with tests. Useful to tests web scrapers and https or https clients.
 Follow the [SSL server and client recipe](docs/ssl-server-client-recipe.md)
 ([Portuguese version](docs/receita-servidor-cliente-ssl.md)).
 
+## Requirements
+
+- Python 3.11 or newer.
+
 ## How to use
 
 Install it using `pip` command:
