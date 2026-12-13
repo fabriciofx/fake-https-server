@@ -44,6 +44,7 @@ path = [
     "CNAME",
     "renovate.json",
     "rc",
+    ".misspell",
     ".python-version",
     ".typos.toml",
     "uv.lock",
