@@ -56,7 +56,10 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
-nameConstraints = critical, permitted;DNS:localhost, permitted;IP:127.0.0.1/255.255.255.255, permitted;IP:::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+nameConstraints = critical, \
+    permitted;DNS:localhost, \
+    permitted;IP:127.0.0.1/255.255.255.255, \
+    permitted;IP:::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 
 [ v3_server ]
 subjectKeyIdentifier = hash
