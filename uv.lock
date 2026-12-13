@@ -34,7 +34,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "random-port", specifier = ">=0.0.11" }]
+requires-dist = [{ name = "random-port", specifier = ">=0.0.12" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest-xdist", specifier = ">=3.9.0" }]
@@ -107,9 +107,9 @@ wheels = [
 
 [[package]]
 name = "random-port"
-version = "0.0.11"
+version = "0.0.12"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a7/fa/1a57066ec878bb93d19d57b78306e6811c7e42abbe83c013e925554d0b32/random_port-0.0.11.tar.gz", hash = "sha256:66b7069e55597c85b4e4702f4d22d0510983eeb500d54cbc99e71ccb5641799b", size = 3328, upload-time = "2026-12-13T15:59:47.348Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/3c/ec81b79c187851231bd361bc05d060a1186c74a0ab235eca1f6e64cc092e/random_port-0.0.12.tar.gz", hash = "sha256:3fbc0db48593b5e1a8cb3b5b87d11cd5445acefecc389686839813b24225bd89", size = 3346, upload-time = "2026-12-13T17:04:28.099Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/57/3d/506fa43cefeef9f4e4bb27ec63550aaa2050ed35c035b38fdc715d1372c2/random_port-0.0.11-py3-none-any.whl", hash = "sha256:88ecc277fd9bf59fe18ea20fad84e2471c52f7afff06d8b00ae8483ca09e3a30", size = 4158, upload-time = "2026-12-13T15:59:46.475Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/c7/e4fd387d62386185a8abaf132be3d34e4f3d32c643da9180e4b5486236d6/random_port-0.0.12-py3-none-any.whl", hash = "sha256:d4a0524b536b390ebaea2d0365c7b7eeac6e203df0d3906acf8e1c116f7d1276", size = 4179, upload-time = "2026-12-13T17:04:26.947Z" },
 ]
