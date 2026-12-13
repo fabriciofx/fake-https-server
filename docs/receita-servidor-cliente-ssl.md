@@ -70,7 +70,7 @@ openssl genpkey -algorithm RSA -out ca.key -aes256
 ### 1.3 Criar um certificado para a CA
 
 ```bash
-openssl req -new -x509 -key ca.key -sha256 -days 3650 -out ca.crt
+openssl req -new -x509 -key ca.key -sha256 -days 3650 -out ca.crt \
     -config openssl.cnf
 ```
 
@@ -116,7 +116,7 @@ openssl req -new -key server.key -out server.csr
 ### 2.3 Assinar o CSR com a CA
 
 ```bash
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial
+openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
     -out server.crt -days 3650 -sha256
 ```
 
