@@ -40,7 +40,7 @@ commonName        = supplied
 emailAddress      = optional
 
 [ req ]
-default_bits       = 2048
+default_bits       = 4096
 default_md         = sha256
 distinguished_name = req_distinguished_name
 x509_extensions    = v3_ca
@@ -78,10 +78,11 @@ subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
 ### 1.2 Criar a chave privada da CA
 
 ```bash
-openssl genpkey -algorithm RSA -out ca.key -aes256
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out ca.key \
+    -aes256
 ```
 
-- Gera um arquivo **`ca.key`** protegido por senha.
+- Gera um arquivo **`ca.key`** de **4096 bits** protegido por senha.
 
 ### 1.3 Criar um certificado para a CA
 
@@ -115,8 +116,11 @@ Agora, vamos gerar um certificado para o servidor e assiná-lo com a CA.
 ### 2.1 Criar a chave privada do servidor
 
 ```bash
-openssl genpkey -algorithm RSA -out server.key
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out server.key
 ```
+
+- Gera um arquivo **`server.key`** de **4096 bits**, sem senha, para que o
+  servidor possa carregá-lo sem interação.
 
 ### 2.2 Criar um CSR (Certificate Signing Request) para o servidor
 
