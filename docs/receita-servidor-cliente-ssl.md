@@ -57,7 +57,23 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:TRUE
 keyUsage = critical, keyCertSign, cRLSign
+
+[ v3_server ]
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
 ```
+
+- A seção **`v3_server`** define as extensões do certificado do servidor.
+- O **`subjectAltName`** (SAN) lista os nomes de host e IPs para os quais o
+  certificado é válido. Clientes modernos (OpenSSL 3+, Python 3.13+,
+  navegadores) ignoram o **Common Name (CN)** e validam o host apenas pelo
+  SAN. Sem ele, a conexão falha com o erro
+  `Hostname mismatch, certificate is not valid for 'localhost'`.
+- Ajuste o `subjectAltName` se o servidor for acessado por outro nome ou IP.
 
 ### 1.2 Criar a chave privada da CA
 
@@ -117,12 +133,28 @@ openssl req -new -key server.key -out server.csr
 
 ```bash
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-    -out server.crt -days 3650 -sha256
+    -out server.crt -days 3650 -sha256 \
+    -extfile openssl.cnf -extensions v3_server
 ```
 
 - Isso gera o certificado assinado pela CA: **`server.crt`**.
+- As opções **`-extfile openssl.cnf -extensions v3_server`** adicionam ao
+  certificado as extensões da seção `v3_server`, incluindo o `subjectAltName`.
 
-### 2.4 Verificar se o Certificado do Servidor foi Assinado pelo CA
+### 2.4 Verificar se o `subjectAltName` está presente
+
+```bash
+openssl x509 -in server.crt -noout -ext subjectAltName
+```
+
+Se estiver correto, a saída incluirá:
+
+```bash
+X509v3 Subject Alternative Name:
+    DNS:localhost, IP Address:127.0.0.1, IP Address:0:0:0:0:0:0:0:1
+```
+
+### 2.5 Verificar se o Certificado do Servidor foi Assinado pelo CA
 
 Verifique a assinatura do certificado do servidor com o seguinte comando:
 
