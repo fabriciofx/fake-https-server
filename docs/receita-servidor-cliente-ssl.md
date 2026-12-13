@@ -199,7 +199,7 @@ import ssl
 
 # Configuração do servidor, porta 4443
 server_address = ('0.0.0.0', 4443)
- # Manipulador padrão para servir arquivos
+# Manipulador padrão para servir arquivos
 handler = http.server.SimpleHTTPRequestHandler
 
 # Criar o servidor HTTP
