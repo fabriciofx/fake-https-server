@@ -25,7 +25,7 @@ certs             = $dir/certs
 new_certs_dir     = $dir/newcerts
 database          = $dir/index.txt
 serial            = $dir/serial
-default_md        = sha256
+default_md        = sha384
 policy            = policy_any
 email_in_dn       = no
 copy_extensions   = copy
@@ -40,8 +40,7 @@ commonName        = supplied
 emailAddress      = optional
 
 [ req ]
-default_bits       = 4096
-default_md         = sha256
+default_md         = sha384
 distinguished_name = req_distinguished_name
 x509_extensions    = v3_ca
 
@@ -55,44 +54,59 @@ commonName          = Common Name (e.g. server FQDN or YOUR name)
 [ v3_ca ]
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
-basicConstraints = critical, CA:TRUE
+basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
+nameConstraints = critical, permitted;DNS:localhost, permitted;IP:127.0.0.1/255.255.255.255, permitted;IP:::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 
 [ v3_server ]
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:FALSE
-keyUsage = critical, digitalSignature, keyEncipherment
+keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = DNS:localhost, IP:127.0.0.1, IP:::1
 ```
 
+- A seção **`v3_ca`** define as extensões do certificado da CA:
+  - **`pathlen:0`** impede que a CA crie CAs intermediárias.
+  - **`nameConstraints`** restringe a CA a emitir certificados apenas para
+    `localhost`, `127.0.0.1` e `::1`. Assim, mesmo que a `ca.key` vaze, ela
+    não pode ser usada para falsificar outros sites, o que torna seguro
+    instalar a `ca.crt` no sistema (veja o Passo 4).
 - A seção **`v3_server`** define as extensões do certificado do servidor.
 - O **`subjectAltName`** (SAN) lista os nomes de host e IPs para os quais o
   certificado é válido. Clientes modernos (OpenSSL 3+, Python 3.13+,
   navegadores) ignoram o **Common Name (CN)** e validam o host apenas pelo
   SAN. Sem ele, a conexão falha com o erro
   `Hostname mismatch, certificate is not valid for 'localhost'`.
-- Ajuste o `subjectAltName` se o servidor for acessado por outro nome ou IP.
+- O **`keyUsage`** do servidor contém apenas `digitalSignature`, que é tudo
+  o que o TLS 1.3 precisa.
+- Ajuste o `subjectAltName` (e o `nameConstraints` da CA) se o servidor for
+  acessado por outro nome ou IP.
 
 ### 1.2 Criar a chave privada da CA
 
 ```bash
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out ca.key \
-    -aes256
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 \
+    | openssl pkcs8 -topk8 -v2 aes-256-cbc -iter 600000 -out ca.key
 ```
 
-- Gera um arquivo **`ca.key`** de **4096 bits** protegido por senha.
+- Gera uma chave **ECDSA P-384** (192 bits de segurança) e a salva em
+  **`ca.key`** cifrada com **AES-256**.
+- A senha é derivada com **PBKDF2** usando **600.000 iterações**, o mínimo
+  recomendado pela OWASP, o que dificulta ataques de força bruta. Use uma
+  senha forte.
+- A chave nunca é gravada em disco sem cifragem.
 
 ### 1.3 Criar um certificado para a CA
 
 ```bash
-openssl req -new -x509 -key ca.key -sha256 -days 3650 -out ca.crt \
+openssl req -new -x509 -key ca.key -sha384 -days 1825 -out ca.crt \
     -config openssl.cnf
 ```
 
-- Esse comando gera um certificado autoassinado para a CA (**`ca.crt`**)
-  válido por **10 anos (3650 dias)**.
+- Esse comando gera um certificado autoassinado para a CA (**`ca.crt`**),
+  assinado com **ECDSA e SHA-384**, válido por **5 anos (1825 dias)**.
 
 ### 1.4 Verificar se a extensão `keyUsage` está presente
 
@@ -116,11 +130,11 @@ Agora, vamos gerar um certificado para o servidor e assiná-lo com a CA.
 ### 2.1 Criar a chave privada do servidor
 
 ```bash
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out server.key
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out server.key
 ```
 
-- Gera um arquivo **`server.key`** de **4096 bits**, sem senha, para que o
-  servidor possa carregá-lo sem interação.
+- Gera uma chave **ECDSA P-384** em **`server.key`**, sem senha, para que o
+  servidor possa carregá-la sem interação.
 
 ### 2.2 Criar um CSR (Certificate Signing Request) para o servidor
 
@@ -137,11 +151,13 @@ openssl req -new -key server.key -out server.csr
 
 ```bash
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-    -out server.crt -days 3650 -sha256 \
+    -out server.crt -days 825 -sha384 \
     -extfile openssl.cnf -extensions v3_server
 ```
 
-- Isso gera o certificado assinado pela CA: **`server.crt`**.
+- Isso gera o certificado assinado pela CA: **`server.crt`**, válido por
+  **825 dias**, o máximo aceito pelos sistemas da Apple (macOS, iOS, Safari)
+  para certificados emitidos por CAs privadas.
 - As opções **`-extfile openssl.cnf -extensions v3_server`** adicionam ao
   certificado as extensões da seção `v3_server`, incluindo o `subjectAltName`.
 
@@ -223,6 +239,9 @@ https://localhost:4443
 - **Se o navegador mostrar um aviso de "Conexão não segura"**, isso acontece
 porque a CA não é reconhecida. Você pode adicionar o arquivo **`ca.crt`** ao
 sistema para resolver isso.
+- Graças ao **`nameConstraints`** (Passo 1.1), a CA instalada só é aceita para
+  `localhost`, `127.0.0.1` e `::1`, e não pode ser usada para falsificar
+  outros sites.
 
 ### Testar com `curl`
 
