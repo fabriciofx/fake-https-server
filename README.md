@@ -70,8 +70,9 @@ server.stop()
 
 ## API
 
-The package has two modules: `fake_https_server.request`, with the answers a
-server gives, and `fake_https_server.server`, with the servers themselves.
+The package has three modules: `fake_https_server.request`, with the answers
+a server gives, `fake_https_server.retries`, with the retries used by
+`Fail`, and `fake_https_server.server`, with the servers themselves.
 
 ### Requests
 
@@ -159,20 +160,71 @@ server = Daemon(FakeHttpServer(FileContentGet(page)))
 
 #### `Fail`
 
-Decorator that closes the connection, without any answer, for the first
-`retries` requests, and then delegates to the decorated request. Useful to
-test clients that retry.
+Decorator that closes the connection, without any answer, while any retry is
+left, and then delegates to the decorated request. Useful to test clients
+that retry. It is safe to share among the threads of the server.
 
 | Parameter | Type | Description |
 | --------- | ---- | ----------- |
 | `request` | `Request` | Request answered after the failures |
-| `retries` | `int` | Number of requests that fail before answering |
+| `retries` | `Retries` | Number of requests that fail before answering |
 
 ```python
+import itertools
+import threading
+
 from fake_https_server.request import ContentGet, Fail
+from fake_https_server.retries import SyncRetries
 from fake_https_server.server import Daemon, FakeHttpServer
 
-server = Daemon(FakeHttpServer(Fail(ContentGet("Finally"), 3)))
+server = Daemon(
+    FakeHttpServer(
+        Fail(
+            ContentGet("Finally"),
+            SyncRetries(3, itertools.count(), threading.Lock()),
+        )
+    )
+)
+```
+
+### Retries
+
+#### `Retries`
+
+Abstract limited number of retries, consumed one at a time.
+
+| Method | Returns | Description |
+| ------ | ------- | ----------- |
+| `consume()` | `bool` | Consumes one retry, `True` while any was left |
+
+```python
+from fake_https_server.retries import Retries
+
+
+class Never(Retries):
+    def consume(self) -> bool:
+        return False
+```
+
+#### `SyncRetries`
+
+Retries numbered by an injected counter guarded by a lock, so concurrent
+threads never consume more retries than its total.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `total` | `int` | Number of `consume()` calls that return `True` |
+| `count` | `Iterator[int]` | Counter from zero, like `itertools.count()` |
+| `lock` | `threading.Lock` | Lock that guards the counter |
+
+```python
+import itertools
+import threading
+
+from fake_https_server.retries import SyncRetries
+
+retries = SyncRetries(2, itertools.count(), threading.Lock())
+consumed = [retries.consume() for _ in range(3)]
 ```
 
 ### Servers
@@ -215,9 +267,7 @@ from random_port import TcpPort
 from fake_https_server.request import ContentGet
 from fake_https_server.server import Daemon, FakeHttpServer
 
-server = Daemon(
-    FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081))
-)
+server = Daemon(FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081)))
 ```
 
 #### `FakeHttpsServer`

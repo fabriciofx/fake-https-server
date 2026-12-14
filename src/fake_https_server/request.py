@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
+from fake_https_server.retries import Retries
+
 
 class Request(ABC):
     @abstractmethod
@@ -46,13 +48,12 @@ class FileContentGet(Request):
 
 
 class Fail(Request):
-    def __init__(self, request: Request, retries: int) -> None:
+    def __init__(self, request: Request, retries: Retries) -> None:
         self.__origin = request
         self.__retries = retries
 
     def action(self, handler: BaseHTTPRequestHandler) -> None:
-        if self.__retries > 0:
+        if self.__retries.consume():
             handler.connection.close()
-            self.__retries -= 1
         else:
             self.__origin.action(handler)
