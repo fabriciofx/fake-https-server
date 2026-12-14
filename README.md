@@ -26,52 +26,264 @@ in your project folder.
 
 ## Usage
 
-First, generate the server and ca certificates. To do it, follow the recipe.
-Then, you can use HTTP or HTTPS server as follow:
+First, generate the server and CA certificates following the recipe above.
+Then, compose a `Request` (what the server answers) with a `Server` (how it
+listens). All examples below assume the `certificates` folder is in the
+current working directory.
 
 ### Fake HTTP Server
 
 ```python
-# Message to be sent
-msg = "It works"
-# Create the fake HTTP server. By default the HTTP server will listen at
-# localhost, a random free port (between 1024 and 65535)
-server = Daemon(FakeHttpServer(ContentGet(msg)))
-# Start the server
+import http.client
+
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(FakeHttpServer(ContentGet("It works")))
 server.start()
-# Make a http client connection to the server
 client = http.client.HTTPConnection("localhost", server.port())
 client.request("GET", "/")
-# Get the server response
-response = client.getresponse()
-content = response.read().decode()
-# Stop the fake http server
+content = client.getresponse().read().decode()
 server.stop()
 ```
 
 ### Fake HTTPS Server
 
 ```python
-# Path to ca certificate file (the https client needs it)
-ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
-# Message to be sent
-msg = "It works!"
-# Create the fake HTTPS server. By default the HTTPS server will listen at
-# localhost, a random free port (between 1024 and 65535)
-server = Daemon(FakeHttpsServer(ContentGet(msg)))
-# Start the server
+import http.client
+import ssl
+
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpsServer
+
+server = Daemon(FakeHttpsServer(ContentGet("It works!")))
 server.start()
-# Make a https client connection to the server
 client = http.client.HTTPSConnection(
     "localhost",
     server.port(),
-    context=ssl.create_default_context(cafile=ca_file),
+    context=ssl.create_default_context(cafile="certificates/ca.crt"),
 )
 client.request("GET", "/")
-# Get the server response
-response = client.getresponse()
-content = response.read().decode()
-# Stop the fake http server
+content = client.getresponse().read().decode()
+server.stop()
+```
+
+## API
+
+The package has two modules: `fake_https_server.request`, with the answers a
+server gives, and `fake_https_server.server`, with the servers themselves.
+
+### Requests
+
+#### `Request`
+
+Abstract answer to an HTTP request. Implement it to create custom answers.
+
+| Method | Description |
+| ------ | ----------- |
+| `action(handler)` | Writes the answer through `handler` |
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `handler` | `BaseHTTPRequestHandler` | Handler of the current request |
+
+```python
+from http.server import BaseHTTPRequestHandler
+
+from fake_https_server.request import Request
+
+
+class NotFound(Request):
+    def action(self, handler: BaseHTTPRequestHandler) -> None:
+        handler.send_response(404)
+        handler.end_headers()
+```
+
+#### `ContentGet`
+
+Answers a `GET` request with status `200`, content type `text/html` and the
+given text as body.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `content` | `str` | Text sent as the response body |
+
+```python
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(FakeHttpServer(ContentGet("<h1>Hello</h1>")))
+```
+
+#### `ContentPost`
+
+Answers a `POST` request with status `200`, content type `text/html` and the
+given text as body. The request body is ignored.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `content` | `str` | Text sent as the response body |
+
+```python
+import http.client
+
+from fake_https_server.request import ContentPost
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(FakeHttpServer(ContentPost('{"id": 7}')))
+server.start()
+client = http.client.HTTPConnection("localhost", server.port())
+client.request("POST", "/users", body='{"name": "Ana"}')
+content = client.getresponse().read().decode()
+server.stop()
+```
+
+#### `FileContentGet`
+
+Answers a request with status `200`, content type `text/html; charset=utf8`
+and the bytes of a file as body. The file is read on every request.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `filename` | `str \| Path` | Path of the file sent as the response body |
+
+```python
+from pathlib import Path
+
+from fake_https_server.request import FileContentGet
+from fake_https_server.server import Daemon, FakeHttpServer
+
+page = Path("tests/contents/large.html")
+server = Daemon(FakeHttpServer(FileContentGet(page)))
+```
+
+#### `Fail`
+
+Decorator that closes the connection, without any answer, for the first
+`retries` requests, and then delegates to the decorated request. Useful to
+test clients that retry.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `request` | `Request` | Request answered after the failures |
+| `retries` | `int` | Number of requests that fail before answering |
+
+```python
+from fake_https_server.request import ContentGet, Fail
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(FakeHttpServer(Fail(ContentGet("Finally"), 3)))
+```
+
+### Servers
+
+#### `Server`
+
+Abstract server. Every server below implements these methods.
+
+| Method | Returns | Description |
+| ------ | ------- | ----------- |
+| `start()` | `None` | Starts serving requests |
+| `stop()` | `None` | Stops serving requests and closes the socket |
+| `host()` | `str` | Host the server listens at |
+| `port()` | `int` | Port the server listens at |
+| `protocol()` | `str` | Protocol name, `http` or `https` |
+
+```python
+from fake_https_server.server import Server
+
+
+def url(server: Server) -> str:
+    return f"{server.protocol()}://{server.host()}:{server.port()}"
+```
+
+#### `FakeHttpServer`
+
+HTTP server that answers every `GET` and `POST` request with the given
+request. The socket is bound on construction and `start()` blocks until
+`stop()` is called, so wrap it with `Daemon` to run it in background.
+
+| Parameter | Type | Default | Description |
+| --------- | ---- | ------- | ----------- |
+| `request` | `Request` | | Answer to every request |
+| `host` | `str` | `"localhost"` | Host to listen at |
+| `port` | `Port` | `RandomTcpPort()` | Port to listen at, from `random-port` |
+
+```python
+from random_port import TcpPort
+
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(
+    FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081))
+)
+```
+
+#### `FakeHttpsServer`
+
+HTTPS server that answers every `GET` and `POST` request with the given
+request, using TLS with the given certificates. The socket is bound on
+construction and `start()` blocks until `stop()` is called, so wrap it with
+`Daemon` to run it in background.
+
+| Parameter | Type | Default | Description |
+| --------- | ---- | ------- | ----------- |
+| `request` | `Request` | | Answer to every request |
+| `host` | `str` | `"localhost"` | Host to listen at |
+| `port` | `Port` | `RandomTcpPort()` | Port to listen at, from `random-port` |
+| `cert_file` | `str \| Path` | `"certificates/server.crt"` | Certificate |
+| `key_file` | `str \| Path` | `"certificates/server.key"` | Private key |
+| `ca_file` | `str \| Path` | `"certificates/ca.crt"` | CA certificate |
+
+The `cert_file`, `key_file` and `ca_file` parameters are keyword only.
+
+```python
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpsServer
+
+server = Daemon(
+    FakeHttpsServer(
+        ContentGet("Secure"),
+        cert_file="certificates/server.crt",
+        key_file="certificates/server.key",
+        ca_file="certificates/ca.crt",
+    )
+)
+```
+
+#### `Daemon`
+
+Decorator that runs `start()` of the decorated server in a daemon thread, so
+it returns immediately. `stop()` stops the server and waits for the thread.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `server` | `Server` | Server to run in background |
+
+```python
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpServer
+
+server = Daemon(FakeHttpServer(ContentGet("Background")))
+server.start()
+server.stop()
+```
+
+#### `Logged`
+
+Decorator that prints to `stderr` when the decorated server starts and stops.
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `server` | `Server` | Server whose start and stop are logged |
+
+```python
+from fake_https_server.request import ContentGet
+from fake_https_server.server import Daemon, FakeHttpServer, Logged
+
+server = Logged(Daemon(FakeHttpServer(ContentGet("Logged"))))
+server.start()
 server.stop()
 ```
 
