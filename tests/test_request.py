@@ -16,13 +16,13 @@ from fake_https_server.request import (
     FileContentGet,
 )
 from fake_https_server.retries import SyncRetries
-from fake_https_server.server import Daemon, FakeHttpServer, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpServer, FakeHttpsServer
 
 
 def test_file_content_get() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
     content_file = Path(__file__).parent / "contents" / "hello-world.txt"
-    server = Daemon(FakeHttpsServer(FileContentGet(content_file)))
+    server = Daemonized(FakeHttpsServer(FileContentGet(content_file)))
     server.start()
     client = http.client.HTTPSConnection(
         "localhost",
@@ -40,7 +40,7 @@ def test_large_file() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
     content_file = Path(__file__).parent / "contents" / "large.html"
     content = Path(content_file).read_text(encoding="utf-8")
-    server = Daemon(FakeHttpsServer(FileContentGet(content_file)))
+    server = Daemonized(FakeHttpsServer(FileContentGet(content_file)))
     server.start()
     client = http.client.HTTPSConnection(
         "localhost",
@@ -57,7 +57,7 @@ def test_large_file() -> None:
 def test_fail() -> None:
     retries = 1
     msg = "It works!"
-    server = Daemon(
+    server = Daemonized(
         FakeHttpServer(
             Fail(
                 ContentGet(msg),
@@ -81,7 +81,7 @@ def test_fail() -> None:
 def test_content_post() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
     msg = "Hello World!"
-    server = Daemon(FakeHttpsServer(ContentPost(msg)))
+    server = Daemonized(FakeHttpsServer(ContentPost(msg)))
     server.start()
     client = http.client.HTTPSConnection(
         "localhost",
@@ -99,7 +99,7 @@ def test_fail_drops_exactly_its_retries_among_concurrent_clients() -> None:
     text = f"Resposta {uuid4()}"
     retries = random.randint(3, 8)
     total = random.randint(16, 32)
-    server = Daemon(
+    server = Daemonized(
         FakeHttpServer(
             Fail(
                 ContentGet(text),

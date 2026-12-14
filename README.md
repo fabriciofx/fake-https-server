@@ -37,9 +37,9 @@ current working directory.
 import http.client
 
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(FakeHttpServer(ContentGet("It works")))
+server = Daemonized(FakeHttpServer(ContentGet("It works")))
 server.start()
 client = http.client.HTTPConnection("localhost", server.port())
 client.request("GET", "/")
@@ -54,9 +54,9 @@ import http.client
 import ssl
 
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
-server = Daemon(FakeHttpsServer(ContentGet("It works!")))
+server = Daemonized(FakeHttpsServer(ContentGet("It works!")))
 server.start()
 client = http.client.HTTPSConnection(
     "localhost",
@@ -129,9 +129,9 @@ given text as body.
 
 ```python
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(FakeHttpServer(ContentGet("<h1>Hello</h1>")))
+server = Daemonized(FakeHttpServer(ContentGet("<h1>Hello</h1>")))
 ```
 
 #### `ContentPost`
@@ -147,9 +147,9 @@ given text as body. The request body is ignored.
 import http.client
 
 from fake_https_server.request import ContentPost
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(FakeHttpServer(ContentPost('{"id": 7}')))
+server = Daemonized(FakeHttpServer(ContentPost('{"id": 7}')))
 server.start()
 client = http.client.HTTPConnection("localhost", server.port())
 client.request("POST", "/users", body='{"name": "Ana"}')
@@ -170,10 +170,10 @@ and the bytes of a file as body. The file is read on every request.
 from pathlib import Path
 
 from fake_https_server.request import FileContentGet
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
 page = Path("tests/contents/large.html")
-server = Daemon(FakeHttpServer(FileContentGet(page)))
+server = Daemonized(FakeHttpServer(FileContentGet(page)))
 ```
 
 #### `Fail`
@@ -193,9 +193,9 @@ import threading
 
 from fake_https_server.request import ContentGet, Fail
 from fake_https_server.retries import SyncRetries
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(
+server = Daemonized(
     FakeHttpServer(
         Fail(
             ContentGet("Finally"),
@@ -271,7 +271,7 @@ def url(server: Server) -> str:
 
 HTTP server that answers every `GET` and `POST` request with the given
 request. The socket is bound on construction and `start()` blocks until
-`stop()` is called, so wrap it with `Daemon` to run it in background.
+`stop()` is called, so wrap it with `Daemonized` to run it in background.
 
 | Parameter | Type | Default | Description |
 | --------- | ---- | ------- | ----------- |
@@ -283,9 +283,11 @@ request. The socket is bound on construction and `start()` blocks until
 from random_port import TcpPort
 
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081)))
+server = Daemonized(
+    FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081))
+)
 ```
 
 #### `FakeHttpsServer`
@@ -293,7 +295,7 @@ server = Daemon(FakeHttpServer(ContentGet("Fixed"), "127.0.0.1", TcpPort(8081)))
 HTTPS server that answers every `GET` and `POST` request with the given
 request, using TLS with the given certificates. The socket is bound on
 construction and `start()` blocks until `stop()` is called, so wrap it with
-`Daemon` to run it in background.
+`Daemonized` to run it in background.
 
 | Parameter | Type | Default | Description |
 | --------- | ---- | ------- | ----------- |
@@ -308,9 +310,9 @@ The `cert_file`, `key_file` and `ca_file` parameters are keyword only.
 
 ```python
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpsServer
+from fake_https_server.server import Daemonized, FakeHttpsServer
 
-server = Daemon(
+server = Daemonized(
     FakeHttpsServer(
         ContentGet("Secure"),
         cert_file="certificates/server.crt",
@@ -320,7 +322,7 @@ server = Daemon(
 )
 ```
 
-#### `Daemon`
+#### `Daemonized`
 
 Decorator that runs `start()` of the decorated server in a daemon thread, so
 it returns immediately. `stop()` stops the server and waits for the thread.
@@ -331,9 +333,9 @@ it returns immediately. `stop()` stops the server and waits for the thread.
 
 ```python
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer
+from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemon(FakeHttpServer(ContentGet("Background")))
+server = Daemonized(FakeHttpServer(ContentGet("Background")))
 server.start()
 server.stop()
 ```
@@ -348,9 +350,9 @@ Decorator that prints to `stderr` when the decorated server starts and stops.
 
 ```python
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer, Logged
+from fake_https_server.server import Daemonized, FakeHttpServer, Logged
 
-server = Logged(Daemon(FakeHttpServer(ContentGet("Logged"))))
+server = Logged(Daemonized(FakeHttpServer(ContentGet("Logged"))))
 server.start()
 server.stop()
 ```

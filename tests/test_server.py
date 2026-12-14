@@ -12,7 +12,7 @@ import pytest
 
 from fake_https_server.request import ContentGet
 from fake_https_server.server import (
-    Daemon,
+    Daemonized,
     FakeHttpServer,
     FakeHttpsServer,
     Logged,
@@ -21,7 +21,7 @@ from fake_https_server.server import (
 
 def test_fake_http_server() -> None:
     msg = "It works"
-    server = Daemon(FakeHttpServer(ContentGet(msg)))
+    server = Daemonized(FakeHttpServer(ContentGet(msg)))
     server.start()
     client = http.client.HTTPConnection("localhost", server.port())
     client.request("GET", "/")
@@ -34,7 +34,7 @@ def test_fake_http_server() -> None:
 def test_fake_https_server() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
     msg = "It works!"
-    server = Daemon(FakeHttpsServer(ContentGet(msg)))
+    server = Daemonized(FakeHttpsServer(ContentGet(msg)))
     server.start()
     client = http.client.HTTPSConnection(
         "localhost",
@@ -51,7 +51,7 @@ def test_fake_https_server() -> None:
 def test_logged_http_server_announces_http_url(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    server = Logged(Daemon(FakeHttpServer(ContentGet("Olá, mundo"))))
+    server = Logged(Daemonized(FakeHttpServer(ContentGet("Olá, mundo"))))
     server.start()
     server.stop()
     assert f"http://localhost:{server.port()}" in capsys.readouterr().err, (
@@ -61,7 +61,7 @@ def test_logged_http_server_announces_http_url(
 
 def test_fake_http_servers_answer_from_many_threads_at_once() -> None:
     def fetch(text: str) -> str:
-        server = Daemon(FakeHttpServer(ContentGet(text)))
+        server = Daemonized(FakeHttpServer(ContentGet(text)))
         server.start()
         client = http.client.HTTPConnection(
             "localhost", server.port(), timeout=5
@@ -82,7 +82,7 @@ def test_fake_https_servers_answer_from_many_threads_at_once() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
 
     def fetch(text: str) -> str:
-        server = Daemon(FakeHttpsServer(ContentGet(text)))
+        server = Daemonized(FakeHttpsServer(ContentGet(text)))
         server.start()
         client = http.client.HTTPSConnection(
             "localhost",
@@ -104,7 +104,7 @@ def test_fake_https_servers_answer_from_many_threads_at_once() -> None:
 
 def test_fake_http_server_answers_many_clients_at_once() -> None:
     text = f"Compartilhado {uuid4()}"
-    server = Daemon(FakeHttpServer(ContentGet(text)))
+    server = Daemonized(FakeHttpServer(ContentGet(text)))
     server.start()
 
     def fetch(_: int) -> str:
@@ -128,7 +128,7 @@ def test_fake_http_server_answers_many_clients_at_once() -> None:
 def test_fake_https_server_answers_many_clients_at_once() -> None:
     ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
     text = f"Sigiloso {uuid4()}"
-    server = Daemon(FakeHttpsServer(ContentGet(text)))
+    server = Daemonized(FakeHttpsServer(ContentGet(text)))
     server.start()
 
     def fetch(_: int) -> str:
@@ -154,7 +154,7 @@ def test_fake_https_server_answers_many_clients_at_once() -> None:
 
 def test_fake_http_servers_listen_at_browser_safe_ports_by_default() -> None:
     def port(text: str) -> int:
-        server = Daemon(FakeHttpServer(ContentGet(text)))
+        server = Daemonized(FakeHttpServer(ContentGet(text)))
         server.start()
         server.stop()
         return server.port()
@@ -167,7 +167,7 @@ def test_fake_http_servers_listen_at_browser_safe_ports_by_default() -> None:
 
 def test_fake_https_servers_listen_at_browser_safe_ports_by_default() -> None:
     def port(text: str) -> int:
-        server = Daemon(FakeHttpsServer(ContentGet(text)))
+        server = Daemonized(FakeHttpsServer(ContentGet(text)))
         server.start()
         server.stop()
         return server.port()

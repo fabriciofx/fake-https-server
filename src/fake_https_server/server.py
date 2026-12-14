@@ -176,7 +176,7 @@ class Logged(Server):
         return self.__origin.protocol()
 
 
-class Daemon(Server):
+class Daemonized(Server):
     def __init__(self, server: Server) -> None:
         self.__origin = server
         self.__thread = threading.Thread(target=self.__origin.start)
