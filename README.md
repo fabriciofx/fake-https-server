@@ -277,7 +277,7 @@ request. The socket is bound on construction and `start()` blocks until
 | --------- | ---- | ------- | ----------- |
 | `request` | `Request` | | Answer to every request |
 | `host` | `str` | `"localhost"` | Host to listen at |
-| `port` | `Port` | `RandomTcpPort()` | Port to listen at, from `random-port` |
+| `port` | `Port` | `SafePort()` | Port to listen at, from `random-port` |
 
 ```python
 from random_port import TcpPort
@@ -299,7 +299,7 @@ construction and `start()` blocks until `stop()` is called, so wrap it with
 | --------- | ---- | ------- | ----------- |
 | `request` | `Request` | | Answer to every request |
 | `host` | `str` | `"localhost"` | Host to listen at |
-| `port` | `Port` | `RandomTcpPort()` | Port to listen at, from `random-port` |
+| `port` | `Port` | `SafePort()` | Port to listen at, from `random-port` |
 | `cert_file` | `str \| Path` | `"certificates/server.crt"` | Certificate |
 | `key_file` | `str \| Path` | `"certificates/server.key"` | Private key |
 | `ca_file` | `str \| Path` | `"certificates/ca.crt"` | CA certificate |

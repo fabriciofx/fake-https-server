@@ -150,3 +150,29 @@ def test_fake_https_server_answers_many_clients_at_once() -> None:
     assert contents == [text] * total, (
         "HTTPS server failed to answer concurrent clients"
     )
+
+
+def test_fake_http_servers_listen_at_browser_safe_ports_by_default() -> None:
+    def port(text: str) -> int:
+        server = Daemon(FakeHttpServer(ContentGet(text)))
+        server.start()
+        server.stop()
+        return server.port()
+
+    ports = [port(f"Porta {uuid4()}") for _ in range(random.randint(8, 16))]
+    assert all(num in range(10081, 32768) for num in ports), (
+        "HTTP server listened at a port browsers refuse to open"
+    )
+
+
+def test_fake_https_servers_listen_at_browser_safe_ports_by_default() -> None:
+    def port(text: str) -> int:
+        server = Daemon(FakeHttpsServer(ContentGet(text)))
+        server.start()
+        server.stop()
+        return server.port()
+
+    ports = [port(f"Cadeado {uuid4()}") for _ in range(random.randint(8, 16))]
+    assert all(num in range(10081, 32768) for num in ports), (
+        "HTTPS server listened at a port browsers refuse to open"
+    )
