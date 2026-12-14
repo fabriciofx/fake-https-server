@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, cast
 
-from random_port.pool import Port, TcpRandomPort
+from random_port import Port, RandomTcpPort
 
 from fake_https_server.request import Request
 
@@ -61,7 +61,7 @@ class FakeHttpServer(Server):
         self,
         request: Request,
         host: str = "localhost",
-        port: Port = TcpRandomPort(),
+        port: Port = RandomTcpPort(),
     ) -> None:
         self.__host = host
         self.__port = port.value()
@@ -95,7 +95,7 @@ class FakeHttpsServer(Server):
         self,
         request: Request,
         host: str = "localhost",
-        port: Port = TcpRandomPort(),
+        port: Port = RandomTcpPort(),
         *,
         cert_file: Path | str = "certificates/server.crt",
         key_file: Path | str = "certificates/server.key",
