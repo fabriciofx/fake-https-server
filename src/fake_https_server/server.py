@@ -146,7 +146,7 @@ class Logged(Server):
         port = self.__origin.port()
         print(
             f"Starting {self.protocol().upper()} server at "
-            f"https://{host}:{port}... ",
+            f"{self.protocol()}://{host}:{port}... ",
             end="",
             flush=True,
             file=sys.stderr,

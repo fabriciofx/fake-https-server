@@ -5,8 +5,15 @@ import http.client
 import ssl
 from pathlib import Path
 
+import pytest
+
 from fake_https_server.request import ContentGet
-from fake_https_server.server import Daemon, FakeHttpServer, FakeHttpsServer
+from fake_https_server.server import (
+    Daemon,
+    FakeHttpServer,
+    FakeHttpsServer,
+    Logged,
+)
 
 
 def test_fake_http_server() -> None:
@@ -36,3 +43,14 @@ def test_fake_https_server() -> None:
     content = response.read().decode()
     server.stop()
     assert content == msg
+
+
+def test_logged_http_server_announces_http_url(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    server = Logged(Daemon(FakeHttpServer(ContentGet("Olá, mundo"))))
+    server.start()
+    server.stop()
+    assert f"http://localhost:{server.port()}" in capsys.readouterr().err, (
+        "Logged HTTP server announced a URL that is not http"
+    )
