@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 keywords = ["fake", "mock", "http", "https", "server", "request"]
-dependencies = ["random-port>=0.1.0"]
+dependencies = ["random-port>=0.2.0"]
 
 [project.urls]
 homepage = "https://github.com/fabriciofx/fake-https-server"

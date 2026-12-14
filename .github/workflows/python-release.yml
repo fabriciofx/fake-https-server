@@ -20,11 +20,11 @@ jobs:
       url: https://pypi.org/p/fake-https-server
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.14'
       - name: Install uv
@@ -38,6 +38,6 @@ jobs:
           fi
       - name: Release to PyPI
         # yamllint disable-line rule:line-length
-        uses: pypa/gh-action-pypi-publish@3317ede93a4981d0fc490510c6fcf8bf0e92ed05
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         with:
           verbose: true
