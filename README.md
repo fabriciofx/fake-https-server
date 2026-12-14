@@ -39,7 +39,7 @@ import http.client
 from fake_https_server.request import ContentGet
 from fake_https_server.server import Daemonized, FakeHttpServer
 
-server = Daemonized(FakeHttpServer(ContentGet("It works")))
+server = Daemonized(FakeHttpServer(ContentGet("It works!")))
 server.start()
 client = http.client.HTTPConnection("localhost", server.port())
 client.request("GET", "/")
