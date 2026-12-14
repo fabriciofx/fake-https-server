@@ -4,7 +4,7 @@ import ssl
 import sys
 import threading
 from abc import ABC, abstractmethod
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
 
@@ -35,11 +35,13 @@ class Server(ABC):
         pass
 
 
-class RequestHttpServer(HTTPServer):
+class RequestHttpServer(ThreadingHTTPServer):
+    request_queue_size = 128
     request: Request
 
 
-class RequestHttpsServer(HTTPServer):
+class RequestHttpsServer(ThreadingHTTPServer):
+    request_queue_size = 128
     request: Request
 
 

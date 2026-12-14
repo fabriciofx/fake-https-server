@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: MIT
 
 import http.client
+import random
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
@@ -53,4 +56,97 @@ def test_logged_http_server_announces_http_url(
     server.stop()
     assert f"http://localhost:{server.port()}" in capsys.readouterr().err, (
         "Logged HTTP server announced a URL that is not http"
+    )
+
+
+def test_fake_http_servers_answer_from_many_threads_at_once() -> None:
+    def fetch(text: str) -> str:
+        server = Daemon(FakeHttpServer(ContentGet(text)))
+        server.start()
+        client = http.client.HTTPConnection(
+            "localhost", server.port(), timeout=5
+        )
+        client.request("GET", "/")
+        content = client.getresponse().read().decode()
+        client.close()
+        server.stop()
+        return content
+
+    texts = [f"Página {uuid4()}" for _ in range(random.randint(16, 32))]
+    with ThreadPoolExecutor(len(texts)) as pool:
+        contents = list(pool.map(fetch, texts, timeout=30))
+    assert contents == texts, "Concurrent HTTP servers mixed up their answers"
+
+
+def test_fake_https_servers_answer_from_many_threads_at_once() -> None:
+    ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
+
+    def fetch(text: str) -> str:
+        server = Daemon(FakeHttpsServer(ContentGet(text)))
+        server.start()
+        client = http.client.HTTPSConnection(
+            "localhost",
+            server.port(),
+            timeout=5,
+            context=ssl.create_default_context(cafile=ca_file),
+        )
+        client.request("GET", "/")
+        content = client.getresponse().read().decode()
+        client.close()
+        server.stop()
+        return content
+
+    texts = [f"Segredo {uuid4()}" for _ in range(random.randint(16, 32))]
+    with ThreadPoolExecutor(len(texts)) as pool:
+        contents = list(pool.map(fetch, texts, timeout=30))
+    assert contents == texts, "Concurrent HTTPS servers mixed up their answers"
+
+
+def test_fake_http_server_answers_many_clients_at_once() -> None:
+    text = f"Compartilhado {uuid4()}"
+    server = Daemon(FakeHttpServer(ContentGet(text)))
+    server.start()
+
+    def fetch(_: int) -> str:
+        client = http.client.HTTPConnection(
+            "localhost", server.port(), timeout=5
+        )
+        client.request("GET", "/")
+        content = client.getresponse().read().decode()
+        client.close()
+        return content
+
+    total = random.randint(16, 32)
+    with ThreadPoolExecutor(total) as pool:
+        contents = list(pool.map(fetch, range(total), timeout=30))
+    server.stop()
+    assert contents == [text] * total, (
+        "HTTP server failed to answer concurrent clients"
+    )
+
+
+def test_fake_https_server_answers_many_clients_at_once() -> None:
+    ca_file = Path(__file__).parent.parent / "certificates" / "ca.crt"
+    text = f"Sigiloso {uuid4()}"
+    server = Daemon(FakeHttpsServer(ContentGet(text)))
+    server.start()
+
+    def fetch(_: int) -> str:
+        client = http.client.HTTPSConnection(
+            "localhost",
+            server.port(),
+            timeout=5,
+            context=ssl.create_default_context(cafile=ca_file),
+        )
+        client.request("GET", "/")
+        content = client.getresponse().read().decode()
+        client.close()
+        return content
+
+    total = random.randint(16, 32)
+    with ThreadPoolExecutor(total) as pool:
+        contents = list(pool.map(fetch, range(total), timeout=30))
+    server.stop()
+    assert contents == [text] * total, (
+        "HTTPS server failed to answer concurrent clients"
     )
