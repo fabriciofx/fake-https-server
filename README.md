@@ -68,6 +68,24 @@ content = client.getresponse().read().decode()
 server.stop()
 ```
 
+## Concurrency
+
+Fake Https Server is thread-safe:
+
+- Many servers can be created, started and stopped at the same time from
+  different threads, each one on its own random free port.
+- A single server answers many clients at the same time, handling each
+  connection in its own thread.
+- The requests of the package (`ContentGet`, `ContentPost`, `FileContentGet`
+  and `Fail` with `SyncRetries`) are safe to share among those threads. A
+  custom `Request` or `Retries` must be thread-safe too.
+
+Each server accepts up to 128 simultaneous pending connections, that is,
+connections waiting to be accepted by the server. Connections beyond this
+limit may be refused or reset by the operating system. The operating system
+may also lower this limit (see `kern.ipc.somaxconn` on macOS and
+`net.core.somaxconn` on Linux).
+
 ## API
 
 The package has three modules: `fake_https_server.request`, with the answers
