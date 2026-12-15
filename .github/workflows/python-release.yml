@@ -1,43 +1,60 @@
 # SPDX-FileCopyrightText: Copyright (C) 2025-2026 Fabrício Barros Cabral
 # SPDX-License-Identifier: MIT
 ---
+# yamllint disable rule:line-length
 name: python-release
 'on':
   push:
     tags:
-      - '[0-9]*.[0-9]*.[0-9]*'
+      - '[0-9]+.[0-9]+.[0-9]+'
 defaults:
   run:
     shell: bash -xeuo pipefail {0}
-permissions:
-  id-token: write
-  contents: read
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  python-release:
-    runs-on: ubuntu-24.04
-    environment:
-      name: release
-      url: https://pypi.org/p/fake-https-server
+  build:
+    name: Build the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - name: Build package
-        run: |
-          if [[ -s uv.lock ]]; then
-            uv build
-          else
-            python -m build
-          fi
+        run: uv build
+      - name: Check package
+        run: uvx twine check --strict dist/*
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+  publish:
+    name: Publish the package to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: release
+      url: https://pypi.org/p/fake-https-server
+    permissions:
+      id-token: write  # publish to PyPI via trusted publishing (OIDC)
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
       - name: Release to PyPI
-        # yamllint disable-line rule:line-length
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           verbose: true
